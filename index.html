@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘 뭐 먹지? - 메뉴 결정 돌림판</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti CDN for Celebration Effects -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Gowun Dodum & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #f6f8fd 0%, #e9eeef 100%);
+        }
+        .font-gowun {
+            font-family: 'Gowun Dodum', sans-serif;
+        }
+        /* Custom Glowing & Shadow Effects */
+        .wheel-shadow {
+            filter: drop-shadow(0px 12px 24px rgba(0, 0, 0, 0.15));
+        }
+        .pointer-bounce {
+            animation: pointerBounce 1s infinite ease-in-out alternate;
+        }
+        @keyframes pointerBounce {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-6px); }
+        }
+        .glow-button {
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+            transition: all 0.2s ease-in-out;
+        }
+        .glow-button:hover {
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.6);
+            transform: translateY(-2px);
+        }
+        .glow-button:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between p-3 sm:p-6">
+
+    <header class="max-w-4xl mx-auto w-full text-center my-4">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-orange-100 text-orange-700 rounded-full font-bold text-sm mb-2 shadow-sm">
+            <i class="fa-solid fa-utensils"></i> 오늘 메뉴 고민 해결소
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight font-gowun">
+            오늘 뭐 먹지? <span class="text-orange-500">돌림판</span>
+        </h1>
+        <p class="text-slate-600 text-sm sm:text-base mt-1">4가지 메뉴를 입력하고 돌림판을 돌려 오늘의 식사를 결정해 보세요!</p>
+    </header>
+
+    <main class="max-w-5xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start my-auto">
+        
+        <!-- Left Column: Wheel Canvas & Pointer & Controls -->
+        <section class="lg:col-span-7 flex flex-col items-center justify-center bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-100 relative">
+            
+            <!-- Top Downward Arrow Indicator (TARGET 박스 + 세모 화살표 일체형) -->
+            <div id="pointerContainer" class="relative z-20 flex flex-col items-center -mb-8 pointer-bounce origin-top transition-transform duration-75">
+                <div class="bg-red-600 text-white font-extrabold px-3.5 py-1 rounded-t-md text-xs shadow-md tracking-wider">
+                    TARGET
+                </div>
+                <!-- Downward Arrow seamlessly attached without gaps -->
+                <div id="pointerArrow" class="w-0 h-0 border-l-[18px] border-l-transparent border-r-[18px] border-r-transparent border-t-[28px] border-t-red-600 drop-shadow-md -mt-[1px]"></div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative w-full max-w-[360px] sm:max-w-[400px] aspect-square flex items-center justify-center my-2 wheel-shadow">
+                <canvas id="wheelCanvas" class="w-full h-full transition-transform duration-300"></canvas>
+                <!-- Center Interactive Button Pin (가운데 햄버거 버튼) -->
+                <button id="centerSpinBtn" onclick="startSpin()" title="돌리기!" class="absolute w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-slate-900 via-slate-800 to-slate-700 hover:from-orange-500 hover:to-red-500 border-4 border-white rounded-full shadow-2xl flex flex-col items-center justify-center z-10 cursor-pointer transition-all duration-200 hover:scale-110 active:scale-95 group">
+                    <i class="fa-solid fa-burger text-amber-400 group-hover:text-white text-2xl sm:text-3xl transition-colors"></i>
+                    <span class="text-[9px] text-amber-300 group-hover:text-white font-bold tracking-tight mt-0.5">CLICK</span>
+                </button>
+            </div>
+
+            <!-- Guide Message -->
+            <div class="text-xs text-slate-500 mt-4 flex items-center gap-1.5 bg-slate-100 px-3.5 py-2 rounded-full shadow-inner">
+                <i class="fa-solid fa-circle-info text-orange-500"></i> 돌림판 가운데 버튼을 돌리면 2초간 회전 후 자동으로 멈춥니다.
+            </div>
+        </section>
+
+        <!-- Right Column: 4 Menu Inputs & Preset Templates -->
+        <section class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-100 flex flex-col justify-between h-full">
+            <div>
+                <div class="flex items-center justify-between mb-4 border-b pb-3">
+                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square text-orange-500"></i>
+                        <span>메뉴 4가지 입력</span>
+                    </h2>
+                    <span class="text-xs px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full font-semibold">총 4개 항목</span>
+                </div>
+
+                <!-- Input Fields for 4 Items -->
+                <div class="space-y-3" id="inputContainer">
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">1</span>
+                        <input type="text" id="menu1" value="김치찌개" placeholder="메뉴 1 입력" oninput="updateWheelFromInputs()" class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all font-medium text-slate-800 outline-none">
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center">2</span>
+                        <input type="text" id="menu2" value="돈까스" placeholder="메뉴 2 입력" oninput="updateWheelFromInputs()" class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all font-medium text-slate-800 outline-none">
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center">3</span>
+                        <input type="text" id="menu3" value="초밥" placeholder="메뉴 3 입력" oninput="updateWheelFromInputs()" class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all font-medium text-slate-800 outline-none">
+                    </div>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-blue-500 text-white text-xs font-bold flex items-center justify-center">4</span>
+                        <input type="text" id="menu4" value="파스타" placeholder="메뉴 4 입력" oninput="updateWheelFromInputs()" class="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all font-medium text-slate-800 outline-none">
+                    </div>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="mt-6 pt-4 border-t border-slate-100">
+                    <p class="text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">추천 예시 빠르게 불러오기</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="applyPreset(['짜장면', '짬뽕', '볶음밥', '탕수육'])" class="text-xs py-2 px-3 bg-slate-50 hover:bg-orange-50 hover:text-orange-600 text-slate-700 font-medium rounded-lg border border-slate-200 transition-colors text-left flex items-center justify-between">
+                            <span>🍜 중식 세트</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </button>
+                        <button onclick="applyPreset(['치킨', '피자', '족발', '떡볶이'])" class="text-xs py-2 px-3 bg-slate-50 hover:bg-orange-50 hover:text-orange-600 text-slate-700 font-medium rounded-lg border border-slate-200 transition-colors text-left flex items-center justify-between">
+                            <span>🍗 대표 야식</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </button>
+                        <button onclick="applyPreset(['국밥', '제육볶음', '비빔밥', '된장찌개'])" class="text-xs py-2 px-3 bg-slate-50 hover:bg-orange-50 hover:text-orange-600 text-slate-700 font-medium rounded-lg border border-slate-200 transition-colors text-left flex items-center justify-between">
+                            <span>🍚 든든 한식</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </button>
+                        <button onclick="applyPreset(['샐러드', '포케', '샌드위치', '닭가슴살'])" class="text-xs py-2 px-3 bg-slate-50 hover:bg-orange-50 hover:text-orange-600 text-slate-700 font-medium rounded-lg border border-slate-200 transition-colors text-left flex items-center justify-between">
+                            <span>🥗 다이어트</span>
+                            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sound Toggle & Extra Actions -->
+            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+                <button id="soundToggle" onclick="toggleSound()" class="text-xs font-semibold text-slate-600 flex items-center gap-1.5 hover:text-slate-900 transition-colors">
+                    <i class="fa-solid fa-volume-high text-orange-500" id="soundIcon"></i>
+                    <span id="soundText">효과음 ON</span>
+                </button>
+                <button onclick="shuffleInputs()" class="text-xs font-semibold text-slate-500 hover:text-orange-600 flex items-center gap-1 transition-colors">
+                    <i class="fa-solid fa-shuffle"></i> 순서 섞기
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Winner Celebration Modal (경품 축하 모달) -->
+    <div id="resultModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div id="modalCard" class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl transform scale-90 transition-all duration-300 border-4 border-orange-400 relative overflow-hidden">
+            
+            <!-- Confetti Background Decor -->
+            <div class="absolute -top-10 -right-10 w-28 h-28 bg-amber-200/50 rounded-full blur-xl pointer-events-none"></div>
+            <div class="absolute -bottom-10 -left-10 w-28 h-28 bg-orange-200/50 rounded-full blur-xl pointer-events-none"></div>
+
+            <div class="w-20 h-20 bg-gradient-to-tr from-amber-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg text-white text-3xl animate-bounce">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+
+            <span class="px-3 py-1 bg-orange-100 text-orange-700 font-bold text-xs rounded-full uppercase tracking-wider">Today's Menu Choice</span>
+            <h3 class="text-slate-500 text-sm font-semibold mt-2">오늘의 당첨 메뉴는!</h3>
+            
+            <div class="my-4 py-3 px-4 bg-orange-50 rounded-2xl border border-orange-200">
+                <div id="winnerMenuText" class="text-3xl font-black text-slate-900 font-gowun tracking-tight text-orange-600">
+                    김치찌개
+                </div>
+            </div>
+
+            <p class="text-slate-600 text-sm mb-6">🎉 고민 해결! 맛있게 드시고 행복한 하루 되세요! 😋</p>
+
+            <button onclick="closeModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all text-base cursor-pointer">
+                확인 및 다시 돌리기
+            </button>
+        </div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 my-4">
+        &copy; 2026 오늘 뭐 먹지? Decision Wheel App. All rights reserved.
+    </footer>
+
+    <script>
+        // Wheel slice colors (4 distinct vibrant colors)
+        const SEGMENT_COLORS = [
+            { bg: '#EF4444', text: '#FFFFFF', border: '#DC2626' }, // Red
+            { bg: '#F59E0B', text: '#FFFFFF', border: '#D97706' }, // Amber
+            { bg: '#10B981', text: '#FFFFFF', border: '#059669' }, // Emerald
+            { bg: '#3B82F6', text: '#FFFFFF', border: '#2563EB' }  // Blue
+        ];
+
+        // Canvas & Physics Variables
+        let canvas = document.getElementById('wheelCanvas');
+        let ctx = canvas.getContext('2d');
+        
+        let menus = ['김치찌개', '돈까스', '초밥', '파스타'];
+        let currentAngle = 0; // Current angle in radians
+        let spinSpeed = 0;   // Angular velocity
+        let isSpinning = false;
+        let isStopping = false;
+        let soundEnabled = true;
+        let lastSegmentIndex = -1;
+        let animationFrameId = null;
+        let spinTimer = null;
+        const SPIN_DURATION_MS = 2000; // 2초 회전 후 자동 감속
+
+        // Sound Effects via Web Audio API
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        // Initialize AudioContext on user interaction to handle browser autoplay policies
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Pointer flick animation to simulate hitting yellow dots
+        function triggerPointerFlick() {
+            const container = document.getElementById('pointerContainer');
+            if (!container) return;
+            container.style.transform = 'rotate(-18deg)';
+            setTimeout(() => {
+                container.style.transform = 'rotate(0deg)';
+            }, 70);
+        }
+
+        // Play tick sound when passing slice boundaries
+        function playTickSound() {
+            triggerPointerFlick(); // 핀이 노란 점/경계에 튕기는 연출
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.04);
+                
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.04);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.04);
+            } catch (e) {
+                // Audio fallback silence
+            }
+        }
+
+        // Play fanfare sound on winning
+        function playVictorySound() {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.1);
+                    
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.1 + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(audioCtx.currentTime + idx * 0.1);
+                    osc.stop(audioCtx.currentTime + idx * 0.1 + 0.3);
+                });
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundText');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-orange-500';
+                text.innerText = '효과음 ON';
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                text.innerText = '효과음 OFF';
+            }
+        }
+
+        // High DPI Canvas Setup
+        function setupCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            drawWheel();
+        }
+
+        function updateWheelFromInputs() {
+            const m1 = document.getElementById('menu1').value.trim() || '메뉴 1';
+            const m2 = document.getElementById('menu2').value.trim() || '메뉴 2';
+            const m3 = document.getElementById('menu3').value.trim() || '메뉴 3';
+            const m4 = document.getElementById('menu4').value.trim() || '메뉴 4';
+            menus = [m1, m2, m3, m4];
+            drawWheel();
+        }
+
+        function applyPreset(presetArray) {
+            if (isSpinning) return;
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`menu${i + 1}`).value = presetArray[i] || `메뉴 ${i + 1}`;
+            }
+            updateWheelFromInputs();
+        }
+
+        function shuffleInputs() {
+            if (isSpinning) return;
+            menus.sort(() => Math.random() - 0.5);
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`menu${i + 1}`).value = menus[i];
+            }
+            drawWheel();
+        }
+
+        // Render Roulette Wheel
+        function drawWheel() {
+            const size = canvas.getBoundingClientRect().width;
+            if (!size) return;
+            
+            const centerX = size / 2;
+            const centerY = size / 2;
+            const radius = size / 2 - 12; // Radius with padding
+            const numSegments = menus.length;
+            const sliceAngle = (Math.PI * 2) / numSegments;
+
+            ctx.clearRect(0, 0, size, size);
+
+            // Draw Outer Ring Shadow / Frame
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 8, 0, Math.PI * 2);
+            ctx.fillStyle = '#1E293B';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#F8FAFC';
+            ctx.fill();
+
+            // Draw Slices
+            for (let i = 0; i < numSegments; i++) {
+                const angleStart = currentAngle + i * sliceAngle;
+                const angleEnd = angleStart + sliceAngle;
+                const color = SEGMENT_COLORS[i % SEGMENT_COLORS.length];
+
+                // Slice path
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angleStart, angleEnd);
+                ctx.closePath();
+
+                ctx.fillStyle = color.bg;
+                ctx.fill();
+
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.stroke();
+
+                // Draw Text centered cleanly inside each slice
+                ctx.save();
+                ctx.translate(centerX, centerY);
+
+                const midAngle = angleStart + sliceAngle / 2;
+                ctx.rotate(midAngle);
+
+                ctx.fillStyle = color.text;
+                ctx.font = 'bold 18px "Noto Sans KR", sans-serif';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // Truncate menu text if too long
+                let text = menus[i];
+                if (text.length > 8) {
+                    text = text.substring(0, 7) + '..';
+                }
+
+                // Draw text at optimal radial distance (58% of radius)
+                ctx.fillText(text, radius * 0.58, 0);
+
+                ctx.restore();
+            }
+
+            // Outer decorative dots
+            const dotCount = 12;
+            for (let i = 0; i < dotCount; i++) {
+                const dotAngle = (Math.PI * 2 / dotCount) * i;
+                const dotX = centerX + Math.cos(dotAngle) * (radius + 2);
+                const dotY = centerY + Math.sin(dotAngle) * (radius + 2);
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, 3, 0, Math.PI * 2);
+                ctx.fillStyle = (i % 2 === 0) ? '#F59E0B' : '#FFFFFF';
+                ctx.fill();
+            }
+        }
+
+        // Physics & Rotation Loop
+        function startSpin() {
+            if (isSpinning) return;
+
+            initAudio();
+            isSpinning = true;
+            isStopping = false;
+            spinSpeed = 0.38 + Math.random() * 0.08; // Initial fast rotational velocity
+
+            const centerBtn = document.getElementById('centerSpinBtn');
+            if (centerBtn) {
+                centerBtn.disabled = true;
+                centerBtn.classList.add('opacity-70', 'scale-95', 'cursor-not-allowed');
+            }
+
+            lastSegmentIndex = getCurrentTopIndex();
+
+            // 2초간 회전 후 자동으로 서서히 감속 시작
+            if (spinTimer) clearTimeout(spinTimer);
+            spinTimer = setTimeout(() => {
+                isStopping = true;
+            }, SPIN_DURATION_MS);
+
+            animateWheel();
+        }
+
+        function getCurrentTopIndex() {
+            const numSegments = menus.length;
+            const sliceAngle = (Math.PI * 2) / numSegments;
+            
+            // Pointer is at the TOP (270 degrees or -Math.PI / 2)
+            let normalizedAngle = (3 * Math.PI / 2 - currentAngle) % (Math.PI * 2);
+            if (normalizedAngle < 0) {
+                normalizedAngle += Math.PI * 2;
+            }
+
+            return Math.floor(normalizedAngle / sliceAngle) % numSegments;
+        }
+
+        function animateWheel() {
+            if (!isSpinning) return;
+
+            currentAngle += spinSpeed;
+            currentAngle %= (Math.PI * 2);
+
+            // Check if pointer crossed into a new segment for sound & animation
+            const currentTopIdx = getCurrentTopIndex();
+            if (currentTopIdx !== lastSegmentIndex) {
+                playTickSound();
+                lastSegmentIndex = currentTopIdx;
+            }
+
+            if (isStopping) {
+                // Apply friction / deceleration
+                spinSpeed *= 0.98;
+
+                // Stop condition
+                if (spinSpeed < 0.002) {
+                    spinSpeed = 0;
+                    isSpinning = false;
+                    isStopping = false;
+                    
+                    const centerBtn = document.getElementById('centerSpinBtn');
+                    if (centerBtn) {
+                        centerBtn.disabled = false;
+                        centerBtn.classList.remove('opacity-70', 'scale-95', 'cursor-not-allowed');
+                    }
+
+                    drawWheel();
+                    announceWinner(currentTopIdx);
+                    return;
+                }
+            }
+
+            drawWheel();
+            animationFrameId = requestAnimationFrame(animateWheel);
+        }
+
+        // Winner Announcement & Celebration
+        function announceWinner(index) {
+            const winner = menus[index] || '선택된 메뉴';
+            
+            // Play victory sound
+            playVictorySound();
+
+            // Trigger Confetti explosion
+            if (window.confetti) {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+
+                setTimeout(() => {
+                    confetti({
+                        particleCount: 50,
+                        angle: 60,
+                        spread: 55,
+                        origin: { x: 0 }
+                    });
+                    confetti({
+                        particleCount: 50,
+                        angle: 120,
+                        spread: 55,
+                        origin: { x: 1 }
+                    });
+                }, 200);
+            }
+
+            // Show Winner Modal
+            document.getElementById('winnerMenuText').innerText = winner;
+            const modal = document.getElementById('resultModal');
+            const card = document.getElementById('modalCard');
+
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-90');
+            card.classList.add('scale-100');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('resultModal');
+            const card = document.getElementById('modalCard');
+
+            card.classList.remove('scale-100');
+            card.classList.add('scale-90');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        // Window Event Listeners
+        window.addEventListener('resize', () => {
+            setupCanvas();
+        });
+
+        window.onload = function() {
+            setupCanvas();
+            updateWheelFromInputs();
+        };
+    </script>
+</body>
+</html>
